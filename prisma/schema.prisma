@@ -1,0 +1,75 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  MEMBER
+  ADMIN
+}
+
+enum BookingStatus {
+  CONFIRMED
+  CANCELLED
+}
+
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  passwordHash String
+  name         String
+  role         UserRole @default(MEMBER)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  bookings     Booking[]
+}
+
+model Center {
+  id        String   @id @default(uuid())
+  name      String
+  city      String
+  address   String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  classes   Class[]
+}
+
+model Class {
+  id        String   @id @default(uuid())
+  name      String
+  type      String
+  capacity  Int
+  centerId  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  center    Center   @relation(fields: [centerId], references: [id])
+  sessions  Session[]
+}
+
+model Session {
+  id          String   @id @default(uuid())
+  startTime   DateTime
+  endTime     DateTime
+  capacity    Int
+  bookedCount Int      @default(0)
+  classId     String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  class       Class    @relation(fields: [classId], references: [id])
+  bookings    Booking[]
+}
+
+model Booking {
+  id        String        @id @default(uuid())
+  status    BookingStatus @default(CONFIRMED)
+  userId    String
+  sessionId String
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+  user      User          @relation(fields: [userId], references: [id])
+  session   Session       @relation(fields: [sessionId], references: [id])
+@@unique([userId, sessionId])
+}
