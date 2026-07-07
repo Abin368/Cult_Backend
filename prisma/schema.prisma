@@ -9,11 +9,26 @@ datasource db {
 enum UserRole {
   MEMBER
   ADMIN
+  GYM_OWNER
+  TRAINER
 }
 
 enum BookingStatus {
   CONFIRMED
   CANCELLED
+}
+
+enum SubscriptionStatus {
+  PENDING
+  ACTIVE
+  CANCELLED
+  EXPIRED
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCESS
+  FAILED
 }
 
 model User {
@@ -25,16 +40,42 @@ model User {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
   bookings     Booking[]
+  ownedGyms    Gym[]    @relation("OwnedGyms")
+  subscriptions      Subscription[]
+  gymTrainerProfiles GymTrainer[]
+  trainerAssignments TrainerAssignment[] @relation("MemberAssignments")
+  assignmentsMade    TrainerAssignment[] @relation("AssignmentsMade")
 }
 
-model Center {
+model Gym {
   id        String   @id @default(uuid())
+  ownerId   String   
+  latitude  Float?
+  longitude Float?
   name      String
   city      String
   address   String
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  owner  User @relation("OwnedGyms",fields:[ownerId],references:[id])
   classes   Class[]
+  subscriptions Subscription[]
+  trainers      GymTrainer[]
+  assignments   TrainerAssignment[]
+}
+
+model GymTrainer {
+  id        String   @id @default(uuid())
+  gymId     String
+  userId    String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  gym         Gym                 @relation(fields: [gymId], references: [id])
+  trainer     User                @relation(fields: [userId], references: [id])
+  assignments TrainerAssignment[]
+
+  @@unique([gymId, userId])
 }
 
 model Class {
@@ -42,12 +83,63 @@ model Class {
   name      String
   type      String
   capacity  Int
-  centerId  String
+  gymId     String
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
-  center    Center   @relation(fields: [centerId], references: [id])
+  gym Gym @relation(fields: [gymId], references: [id])
   sessions  Session[]
 }
+
+model Subscription {
+  id        String             @id @default(uuid())
+  userId    String
+  gymId     String
+  status    SubscriptionStatus @default(PENDING)
+  planName  String
+  amount    Int
+  startDate DateTime?
+  endDate   DateTime?
+  createdAt DateTime           @default(now())
+  updatedAt DateTime           @updatedAt
+
+  user     User      @relation(fields: [userId], references: [id])
+  gym      Gym       @relation(fields: [gymId], references: [id])
+  payments Payment[]
+
+  @@unique([userId, gymId])
+}
+
+
+model Payment {
+  id                String        @id @default(uuid())
+  subscriptionId    String
+  razorpayOrderId   String        @unique
+  razorpayPaymentId String?       @unique
+  amount            Int
+  status            PaymentStatus @default(PENDING)
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  subscription Subscription @relation(fields: [subscriptionId], references: [id])
+}
+
+model TrainerAssignment {
+  id           String   @id @default(uuid())
+  memberId     String
+  gymTrainerId String
+  gymId        String
+  assignedById String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  member     User       @relation("MemberAssignments", fields: [memberId], references: [id])
+  gymTrainer GymTrainer @relation(fields: [gymTrainerId], references: [id])
+  gym        Gym        @relation(fields: [gymId], references: [id])
+  assignedBy User       @relation("AssignmentsMade", fields: [assignedById], references: [id])
+
+  @@unique([memberId, gymId])
+}
+
 
 model Session {
   id          String   @id @default(uuid())
@@ -71,5 +163,5 @@ model Booking {
   updatedAt DateTime      @updatedAt
   user      User          @relation(fields: [userId], references: [id])
   session   Session       @relation(fields: [sessionId], references: [id])
-@@unique([userId, sessionId])
+  @@unique([userId, sessionId])
 }
