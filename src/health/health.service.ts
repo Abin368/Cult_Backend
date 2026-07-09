@@ -11,10 +11,11 @@ export class HealthService {
     };
   }
 
-  async ready(){
+  async ready() {
     await this.prisma.$queryRaw`SELECT 1`;
     return {
-      status: 'ready', database: 'connected',
+      status: 'ready',
+      database: 'connected',
     };
   }
 }
