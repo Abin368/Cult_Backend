@@ -6,6 +6,7 @@ import { JwtStrategy } from "./strategy/jwt.strategy";
 import { PassportModule } from "@nestjs/passport";
 import {ConfigModule,ConfigService} from "@nestjs/config";
 import type {StringValue} from 'ms'
+import { RolesGuard } from "./guards/roles.guard";
 
 
 @Module({
@@ -23,7 +24,7 @@ import type {StringValue} from 'ms'
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService, JwtStrategy],
-  exports: [AuthService],
+  providers: [AuthService, JwtStrategy, RolesGuard],
+  exports: [AuthService,RolesGuard],
 })
 export class AuthModule {}
